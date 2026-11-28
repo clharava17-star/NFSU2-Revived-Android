@@ -1,9 +1,9 @@
-name: Build Stance + Player Speed V2 v7 ARM64 APK
+name: Build Auto Shift Drag + Stance + Player Speed V2 v8 ARM64 APK
 
 on:
   push:
     branches:
-      - build/stance-player-speed-v7
+      - build/auto-shift-drag-v8
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          EXPECTED_BRANCH="build/stance-player-speed-v7"
+          EXPECTED_BRANCH="build/auto-shift-drag-v8"
           if [ "${GITHUB_REF_NAME:-}" != "$EXPECTED_BRANCH" ]; then
             echo "Refusing to build from ${GITHUB_REF_NAME:-unknown}." >&2
             echo "This overlay is based on $EXPECTED_BRANCH; do not build it from main." >&2
@@ -308,6 +308,18 @@ jobs:
           echo "PROJECT_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "PCRECOMP_DIR=$(dirname "$GITHUB_WORKSPACE")/pcrecomp" >> "$GITHUB_ENV"
 
+      - name: Apply and test Auto Shift Drag v8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat migration/auto_shift_drag/bundle.part1 migration/auto_shift_drag/bundle.part2 migration/auto_shift_drag/bundle.part3 migration/auto_shift_drag/bundle.part4 > "$RUNNER_TEMP/auto-shift-drag-v8.zip.b64"
+          base64 --decode "$RUNNER_TEMP/auto-shift-drag-v8.zip.b64" > "$RUNNER_TEMP/auto-shift-drag-v8.zip"
+          mkdir -p "$RUNNER_TEMP/auto-shift-drag-v8"
+          unzip -q "$RUNNER_TEMP/auto-shift-drag-v8.zip" -d "$RUNNER_TEMP/auto-shift-drag-v8"
+          OVERLAY="$RUNNER_TEMP/auto-shift-drag-v8/AutoShiftDrag_Evolved_v8"
+          python "$OVERLAY/apply_auto_shift_drag_v8.py" --project "$GITHUB_WORKSPACE" --speed2 "$GITHUB_WORKSPACE/SPEED2.EXE"
+          bash "$OVERLAY/tests/run_all_tests.sh"
+
       - name: Set up pinned pcrecomp
         shell: bash
         run: |
@@ -500,12 +512,12 @@ jobs:
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libnfsu2_roam.so'
           sha256sum "$APK"
           mkdir -p "$PROJECT_DIR/artifacts"
-          cp "$APK" "$PROJECT_DIR/artifacts/NFSU2-Revived-Stance-PlayerSpeed-v7-arm64-debug.apk"
+          cp "$APK" "$PROJECT_DIR/artifacts/NFSU2-Revived-AutoShiftDrag-Stance-PlayerSpeed-v8-arm64-debug.apk"
 
       - name: Upload migrated APK
         uses: actions/upload-artifact@v4
         with:
-          name: NFSU2-Revived-Stance-PlayerSpeed-v7-ARM64
-          path: artifacts/NFSU2-Revived-Stance-PlayerSpeed-v7-arm64-debug.apk
+          name: NFSU2-Revived-AutoShiftDrag-Stance-PlayerSpeed-v8-ARM64
+          path: artifacts/NFSU2-Revived-AutoShiftDrag-Stance-PlayerSpeed-v8-arm64-debug.apk
           if-no-files-found: error
           retention-days: 14
