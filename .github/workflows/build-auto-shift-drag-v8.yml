@@ -16,6 +16,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
+          ref: build/auto-shift-drag-v8
           fetch-depth: 0
 
       - name: Guard source baseline branch
@@ -23,11 +24,13 @@ jobs:
         run: |
           set -euo pipefail
           EXPECTED_BRANCH="build/auto-shift-drag-v8"
-          if [ "${GITHUB_REF_NAME:-}" != "$EXPECTED_BRANCH" ]; then
-            echo "Refusing to build from ${GITHUB_REF_NAME:-unknown}." >&2
-            echo "This overlay is based on $EXPECTED_BRANCH; do not build it from main." >&2
+          ACTUAL_BRANCH="$(git branch --show-current)"
+          if [ "$ACTUAL_BRANCH" != "$EXPECTED_BRANCH" ]; then
+            echo "Refusing to build from checked-out branch '$ACTUAL_BRANCH'." >&2
+            echo "The workflow must compile source from '$EXPECTED_BRANCH'." >&2
             exit 1
           fi
+          echo "Verified source branch: $ACTUAL_BRANCH"
 
       - name: Apply Stance + Player Speed V2 v7 migration patch
         shell: bash
